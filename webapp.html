@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Настройки</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--tg-theme-bg-color, #ffffff);
+    color: var(--tg-theme-text-color, #000000);
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    flex: 1; padding: 10px; text-align: center; border-radius: 10px;
+    background: var(--tg-theme-secondary-bg-color, #f1f1f1);
+    cursor: pointer; font-size: 14px; font-weight: 600;
+  }
+  .tab.active { background: var(--tg-theme-button-color, #2481cc); color: #fff; }
+  .card {
+    background: var(--tg-theme-secondary-bg-color, #f1f1f1);
+    border-radius: 12px; padding: 14px; margin-bottom: 10px;
+  }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+  .row + .row { border-top: 1px solid rgba(128,128,128,0.2); }
+  .label { font-size: 15px; }
+  .hint { font-size: 12px; opacity: 0.6; margin-top: 2px; }
+  input[type="text"] {
+    background: var(--tg-theme-bg-color, #ffffff);
+    border: 1px solid rgba(128,128,128,0.3);
+    border-radius: 8px; padding: 8px 12px; font-size: 15px;
+    color: var(--tg-theme-text-color, #000000);
+  }
+  .switch {
+    position: relative; width: 48px; height: 28px;
+    background: rgba(128,128,128,0.3); border-radius: 14px;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .switch.on { background: #4caf50; }
+  .switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 22px; height: 22px; background: #fff;
+    border-radius: 50%; transition: transform 0.2s;
+  }
+  .switch.on::after { transform: translateX(20px); }
+  .btn {
+    width: 100%; padding: 14px;
+    background: var(--tg-theme-button-color, #2481cc);
+    color: var(--tg-theme-button-text-color, #ffffff);
+    border: none; border-radius: 10px; font-size: 16px;
+    font-weight: 600; cursor: pointer; margin-top: 8px;
+  }
+  .btn.danger { background: #d9534f; }
+  .btn:disabled { opacity: 0.5; }
+  #status { font-size: 13px; opacity: 0.7; text-align: center; margin-top: 12px; }
+  .hist-item {
+    background: var(--tg-theme-secondary-bg-color, #f1f1f1);
+    border-radius: 12px; padding: 12px; margin-bottom: 10px;
+  }
+  .hist-head { font-size: 13px; opacity: 0.7; margin-bottom: 6px; }
+  .hist-action { font-weight: 700; }
+  .hist-delete .hist-action { color: #e74c3c; }
+  .hist-edit .hist-action { color: #f39c12; }
+  .hist-text { font-size: 14px; margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+  .hist-old { opacity: 0.7; font-style: italic; }
+  .hist-new { color: #2ecc71; }
+  .empty { text-align: center; opacity: 0.6; padding: 30px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>⚙️ Настройки</h1>
+
+<div class="tabs">
+  <div class="tab active" id="tab-settings" onclick="switchTab('settings')">Настройки</div>
+  <div class="tab" id="tab-history" onclick="switchTab('history')">История</div>
+</div>
+
+<div id="page-settings">
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="label">✏️ Уведомлять об изменениях</div>
+        <div class="hint">Когда собеседник редактирует сообщение</div>
+      </div>
+      <div class="switch" id="sw-edit"></div>
+    </div>
+    <div class="row">
+      <div>
+        <div class="label">🗑 Уведомлять об удалениях</div>
+        <div class="hint">Когда собеседник удаляет сообщение</div>
+      </div>
+      <div class="switch" id="sw-delete"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="label">🔤 Префикс команд</div>
+        <div class="hint">Символ перед командой (по умолчанию «.»)</div>
+      </div>
+      <input type="text" id="inp-prefix" maxlength="3" value="." style="width:80px; text-align:center;">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="label">🚫 Исключённые чаты</div>
+        <div class="hint">ID через запятую (не уведомлять)</div>
+      </div>
+    </div>
+    <input type="text" id="inp-excluded" placeholder="123456789, 987654321"
+           style="width:100%; text-align:left; margin-top:8px;">
+  </div>
+
+  <button class="btn" id="save-btn">💾 Сохранить</button>
+  <div id="status"></div>
+</div>
+
+<div id="page-history" style="display:none;">
+  <div style="display:flex; gap:8px; margin-bottom:10px;">
+    <button class="btn" style="margin-top:0;" onclick="loadHistory()">🔄 Обновить</button>
+    <button class="btn danger" style="margin-top:0;" onclick="clearHistory()">🗑 Очистить</button>
+  </div>
+  <div id="history-list"></div>
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+const initData = tg.initData || "";
+
+function switchTab(tab) {
+  document.getElementById('page-settings').style.display = tab === 'settings' ? 'block' : 'none';
+  document.getElementById('page-history').style.display = tab === 'history' ? 'block' : 'none';
+  document.getElementById('tab-settings').classList.toggle('active', tab === 'settings');
+  document.getElementById('tab-history').classList.toggle('active', tab === 'history');
+  if (tab === 'history') loadHistory();
+}
+
+async function loadSettings() {
+  try {
+    const r = await fetch('/api/settings', { headers: { 'X-Init-Data': initData } });
+    const d = await r.json();
+    if (!d.ok) { showStatus('Ошибка загрузки: ' + (d.error || '')); return; }
+    const s = d.settings;
+    setSwitch('sw-edit', !!s.notify_edit);
+    setSwitch('sw-delete', !!s.notify_delete);
+    document.getElementById('inp-prefix').value = s.cmd_prefix || '.';
+    document.getElementById('inp-excluded').value = (s.excluded_chats || []).join(', ');
+  } catch (e) { showStatus('Ошибка сети'); }
+}
+
+function setSwitch(id, on) {
+  const el = document.getElementById(id);
+  el.classList.toggle('on', on);
+  el.dataset.on = on ? '1' : '0';
+}
+
+document.querySelectorAll('.switch').forEach(el => {
+  el.addEventListener('click', () => {
+    const on = el.dataset.on === '1';
+    setSwitch(el.id, !on);
+  });
+});
+
+function showStatus(msg) { document.getElementById('status').textContent = msg; }
+
+async function save() {
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  showStatus('Сохранение...');
+  const payload = {
+    notify_edit: document.getElementById('sw-edit').dataset.on === '1',
+    notify_delete: document.getElementById('sw-delete').dataset.on === '1',
+    cmd_prefix: document.getElementById('inp-prefix').value || '.',
+    excluded_chats: document.getElementById('inp-excluded').value.split(',').map(x => x.trim()).filter(Boolean)
+  };
+  try {
+    const r = await fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Init-Data': initData },
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (d.ok) {
+      showStatus('✅ Сохранено');
+      tg.HapticFeedback.notificationOccurred('success');
+    } else showStatus('Ошибка: ' + (d.error || ''));
+  } catch (e) { showStatus('Ошибка сети'); }
+  btn.disabled = false;
+}
+
+document.getElementById('save-btn').addEventListener('click', save);
+
+async function loadHistory() {
+  const container = document.getElementById('history-list');
+  container.innerHTML = '<div class="empty">Загрузка...</div>';
+  try {
+    const r = await fetch('/api/history?limit=100', { headers: { 'X-Init-Data': initData } });
+    const d = await r.json();
+    if (!d.ok) { container.innerHTML = '<div class="empty">Ошибка: ' + (d.error || '') + '</div>'; return; }
+    if (!d.items.length) { container.innerHTML = '<div class="empty">История пуста</div>'; return; }
+    container.innerHTML = d.items.map(it => {
+      const date = new Date(it.created_at);
+      const dateStr = date.toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+      const cls = it.action === 'delete' ? 'hist-delete' : 'hist-edit';
+      const actionText = it.action === 'delete' ? '🗑 Удалено' : '✏️ Изменено';
+      let body = '';
+      if (it.action === 'edit') {
+        body = `<div class="hist-text hist-old">Было: ${escapeHtml(it.old_text || '—')}</div>
+                <div class="hist-text hist-new">Стало: ${escapeHtml(it.new_text || '—')}</div>`;
+      } else {
+        body = `<div class="hist-text">${escapeHtml(it.old_text || '[медиа]')}</div>`;
+      }
+      return `<div class="hist-item ${cls}">
+        <div class="hist-head"><span class="hist-action">${actionText}</span> · ${escapeHtml(it.author_name || '—')} · ${dateStr}</div>
+        ${body}
+      </div>`;
+    }).join('');
+  } catch (e) { container.innerHTML = '<div class="empty">Ошибка сети</div>'; }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function clearHistory() {
+  if (!confirm('Очистить всю историю?')) return;
+  try {
+    const r = await fetch('/api/history', { method: 'DELETE', headers: { 'X-Init-Data': initData } });
+    const d = await r.json();
+    if (d.ok) loadHistory();
+  } catch (e) {}
+}
+
+loadSettings();
+</script>
+</body>
+</html>
